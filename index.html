@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0a1b12" />
+    <meta name="description" content="Jungle Pit - an original-code side-scrolling jungle treasure arcade homage." />
+    <title>Jungle Pit — Original-Code Treasure Runner</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a1b12'/%3E%3Cpath fill='%23ffd45e' d='M7 20h18v5H7zm3-5h12v4H10zm4-4h4v4h-4z'/%3E%3C/svg%3E" />
+    <style>
+      :root { --ink:#f2fbef; --gold:#ffd45e; --vine:#79e08a; --clay:#d98a5b; --panel:rgba(6,19,13,.94); }
+      * { box-sizing:border-box; }
+      html, body { width:100%; height:100%; margin:0; background:#030805; color:var(--ink); overflow:hidden; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+      body { display:grid; place-items:center; overscroll-behavior:none; touch-action:none; }
+      #app { position:relative; width:min(100vw,177.78vh); height:min(100vh,56.25vw); overflow:hidden; background:#07140e; box-shadow:0 0 90px #000 inset; }
+      canvas { display:block; width:100%; height:100%; image-rendering:pixelated; touch-action:none; }
+      .hidden { display:none !important; }
+      .screen { position:absolute; inset:0; display:grid; place-items:center; padding:clamp(10px,2.6vh,28px); background:radial-gradient(ellipse at 50% 42%,rgba(10,34,21,.78),rgba(2,7,4,.94)); }
+      .screen.pointer-none { pointer-events:none; }
+      .title-inner { width:min(790px,95%); text-align:center; }
+      .kicker { margin:0 0 5px; font-size:clamp(8px,1.4vh,13px); letter-spacing:.38em; color:var(--vine); font-weight:700; }
+      .wordmark { margin:0; font-size:clamp(36px,8.8vh,84px); line-height:.98; letter-spacing:.045em; font-weight:900; text-shadow:0 0 30px rgba(255,212,94,.25); }
+      .wordmark .a { color:var(--gold); }
+      .wordmark .b { color:var(--vine); }
+      .wordmark.small { font-size:clamp(30px,7vh,66px); }
+      .rule { height:2px; margin:clamp(10px,2vh,20px) auto; width:min(580px,92%); background:linear-gradient(90deg,transparent,var(--gold),var(--vine),transparent); }
+      .subtitle { margin:0 0 12px; font-size:clamp(11px,1.9vh,17px); color:#c2d9c7; line-height:1.5; }
+      .btn { cursor:pointer; border:2px solid var(--gold); color:#151004; background:var(--gold); border-radius:3px; padding:clamp(8px,1.4vh,14px) clamp(16px,3vw,32px); font:700 clamp(12px,1.9vh,17px)/1 ui-monospace,monospace; letter-spacing:.1em; box-shadow:0 0 24px rgba(255,212,94,.24); }
+      .btn:hover, .btn:focus-visible { transform:translateY(-2px); filter:brightness(1.1); }
+      .btn.ghost { background:transparent; color:var(--ink); border-color:#5f8469; box-shadow:none; }
+      .btn-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+      .controls { margin:clamp(10px,2vh,20px) auto 0; display:grid; gap:5px; width:min(650px,96%); font-size:clamp(9px,1.55vh,14px); color:#a8c2af; }
+      kbd { font:inherit; background:#19301f; border:1px solid #3c6647; border-bottom-width:3px; border-radius:3px; padding:1px 6px; color:#e2f3e4; }
+      .score-table { margin:clamp(9px,1.8vh,17px) auto 0; width:min(600px,96%); border:1px solid #2c5037; border-radius:5px; background:rgba(4,14,9,.72); padding:8px 12px; }
+      .score-table h3 { margin:0 0 6px; font-size:clamp(9px,1.5vh,13px); color:var(--gold); letter-spacing:.22em; }
+      .score-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; font-size:clamp(9px,1.4vh,13px); }
+      .score-grid span { display:block; color:#8fae98; }
+      .score-grid b { color:var(--ink); font-size:1.15em; }
+      .credits { margin:11px 0 0; font-size:clamp(8px,1.3vh,12px); color:#75957f; }
+      #hud { position:absolute; top:0; left:0; right:0; display:flex; align-items:flex-start; justify-content:space-between; padding:clamp(7px,1.5vh,15px) clamp(9px,2vw,23px); pointer-events:none; text-shadow:0 2px 4px #000; }
+      .stat { display:flex; flex-direction:column; gap:2px; }
+      .label { font-size:clamp(7px,1.25vh,11px); letter-spacing:.2em; color:#91b69c; }
+      .value { font-size:clamp(14px,2.9vh,26px); font-weight:800; color:var(--ink); }
+      .hud-right { display:flex; gap:clamp(9px,2vw,24px); align-items:center; }
+      .lives { color:var(--gold); font-size:clamp(14px,2.6vh,23px); letter-spacing:.08em; }
+      .hud-btns { display:flex; gap:7px; pointer-events:auto; }
+      .icon-btn { width:clamp(28px,4.4vh,40px); height:clamp(28px,4.4vh,40px); border:1px solid #3d6a4c; background:rgba(7,20,13,.84); color:#d6efda; border-radius:3px; cursor:pointer; font:700 clamp(10px,1.6vh,14px)/1 ui-monospace,monospace; }
+      .panel { width:min(580px,94%); background:var(--panel); border:1px solid #3a6648; border-radius:6px; padding:clamp(14px,2.8vh,28px); text-align:center; box-shadow:0 20px 70px rgba(0,0,0,.6); }
+      .panel h2 { margin:0 0 10px; color:var(--vine); letter-spacing:.12em; font-size:clamp(19px,4vh,34px); }
+      .panel p, .panel li { font-size:clamp(11px,1.8vh,15px); color:#c5d9c8; line-height:1.5; }
+      .panel ul { text-align:left; padding-left:1.2em; margin:8px 0 16px; }
+      .stats { display:flex; justify-content:center; gap:clamp(12px,4vw,44px); margin:clamp(9px,1.8vh,20px) 0; }
+      .value.big { font-size:clamp(20px,4.2vh,38px); color:var(--gold); }
+      .banner { position:absolute; inset:0; display:grid; place-content:center; text-align:center; pointer-events:none; background:rgba(2,8,4,.45); }
+      .banner h2 { margin:0; font-size:clamp(26px,6.4vh,58px); color:var(--gold); letter-spacing:.08em; text-shadow:0 0 28px rgba(255,212,94,.4); }
+      .banner p { margin:7px 0 0; font-size:clamp(11px,2vh,17px); color:#e0f2e1; }
+      #touch-pad { position:absolute; left:clamp(10px,2vw,24px); bottom:clamp(12px,2.4vh,26px); display:grid; grid-template-columns:repeat(3,clamp(38px,6.2vh,58px)); grid-template-rows:repeat(2,clamp(38px,6.2vh,58px)); gap:4px; pointer-events:auto; }
+      #touch-jump { position:absolute; right:clamp(12px,3vw,34px); bottom:clamp(12px,2.6vh,28px); width:clamp(64px,10vh,92px); height:clamp(64px,10vh,92px); border-radius:50%; border:2px solid var(--gold); background:rgba(255,212,94,.17); color:var(--gold); font:900 clamp(13px,2vh,18px)/1 ui-monospace,monospace; touch-action:none; }
+      .pad-btn { border:1px solid #5d8c68; border-radius:5px; background:rgba(9,28,17,.72); color:#d7f2dc; font:700 clamp(15px,2.4vh,21px)/1 ui-monospace,monospace; touch-action:none; }
+      #touch-hint { position:absolute; left:50%; bottom:7px; transform:translateX(-50%); font-size:10px; color:#87a891; pointer-events:none; }
+      @media (max-width:720px) { .score-grid { grid-template-columns:repeat(2,1fr); } .controls { font-size:10px; } .credits { display:none; } }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Jungle Pit arcade game screen" width="960" height="540"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="stat"><span class="label">SCORE</span><span id="hud-score" class="value">0</span></div>
+        <div class="stat"><span class="label">ROUND</span><span id="hud-round" class="value">1</span></div>
+        <div class="hud-right">
+          <div class="stat"><span class="label">TIME</span><span id="hud-time" class="value">20:00</span></div>
+          <div class="stat"><span class="label">BEST</span><span id="hud-best" class="value">0</span></div>
+          <div id="hud-lives" class="lives" aria-label="Lives remaining"></div>
+          <div class="hud-btns">
+            <button id="btn-mute" class="icon-btn" aria-label="Toggle sound" title="Mute (M)">♪</button>
+            <button id="btn-pause" class="icon-btn" aria-label="Pause" title="Pause (P)">II</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="screen-title" class="screen">
+        <div class="title-inner">
+          <p class="kicker">AN ORIGINAL-CODE ARCADE HOMAGE</p>
+          <h1 class="wordmark"><span class="a">JUNGLE</span> <span class="b">PIT</span></h1>
+          <div class="rule"></div>
+          <p class="subtitle">Run the verdant deep. Swing over the flame pits, raid the tunnels, and seize the golden idol before the clock runs dry.</p>
+          <div class="btn-row"><button id="btn-play" class="btn">START RUN</button><button id="btn-how" class="btn ghost">HOW TO PLAY</button></div>
+          <div class="controls">
+            <div><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> move · <kbd>SPACE</kbd> / <kbd>W</kbd> jump · hold for height</div>
+            <div><kbd>↓</kbd> at a ladder shaft to descend · <kbd>↑</kbd> to climb · jump again to release a vine</div>
+            <div><kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>ENTER</kbd> start / restart</div>
+          </div>
+          <div class="score-table">
+            <h3>TREASURY</h3>
+            <div class="score-grid">
+              <div><span>MONEY BAG</span><b>80</b></div>
+              <div><span>GOLD BAR</span><b>100</b></div>
+              <div><span>SILVER</span><b>200</b></div>
+              <div><span>DIAMOND</span><b>500</b></div>
+            </div>
+          </div>
+          <p class="credits">Original code, drawn pixels and synthesized audio. No borrowed art, names or sound files.</p>
+        </div>
+      </section>
+
+      <section id="screen-how" class="screen hidden">
+        <div class="panel">
+          <h2>Field manual</h2>
+          <ul>
+            <li>Three lives, a 20-minute clock, and a long jungle route. Collect treasure for points.</li>
+            <li>Ladders descend into an underground passage with its own loot and creatures. Underground shafts connect back to the surface.</li>
+            <li>Jump near a hanging vine to grab it. Steer with left/right and jump again to fly off with your momentum.</li>
+            <li>Rolling logs, scorpions, cobras, and fire pits cost a life. Grab the idol at the far end for a large bonus and a faster next round.</li>
+            <li>Touch controls: left/right, up/down ladders, and the round JUMP button. <kbd>P</kbd> pauses, <kbd>M</kbd> mutes.</li>
+          </ul>
+          <button id="btn-how-back" class="btn">BACK</button>
+        </div>
+      </section>
+
+      <section id="screen-over" class="screen hidden">
+        <div class="title-inner">
+          <p class="kicker">THE JUNGLE KEEPS ITS GOLD</p>
+          <h1 class="wordmark small"><span class="a">RUN</span> <span class="b">OVER</span></h1>
+          <div class="stats">
+            <div class="stat"><span class="label">SCORE</span><span id="final-score" class="value big">0</span></div>
+            <div class="stat"><span class="label">ROUND</span><span id="final-round" class="value big">1</span></div>
+            <div class="stat"><span class="label">BEST</span><span id="final-best" class="value big">0</span></div>
+          </div>
+          <div class="btn-row"><button id="btn-restart" class="btn">RUN AGAIN</button><button id="btn-title" class="btn ghost">TITLE</button></div>
+          <p class="credits">Press <kbd>ENTER</kbd> to restart</p>
+        </div>
+      </section>
+
+      <section id="screen-pause" class="screen hidden">
+        <div class="panel"><h2>PAUSED</h2><p>The jungle waits.</p><button id="btn-resume" class="btn">RESUME</button></div>
+      </section>
+
+      <div id="banner" class="banner hidden"><h2 id="banner-title">ROUND 1</h2><p id="banner-sub"></p></div>
+      <div id="touch-pad" class="hidden">
+        <button class="pad-btn" style="grid-area:1/2" data-key="up" aria-label="Up">▲</button>
+        <button class="pad-btn" style="grid-area:2/1" data-key="left" aria-label="Left">◀</button>
+        <button class="pad-btn" style="grid-area:2/2" data-key="down" aria-label="Down">▼</button>
+        <button class="pad-btn" style="grid-area:2/3" data-key="right" aria-label="Right">▶</button>
+      </div>
+      <button id="touch-jump" class="hidden" aria-label="Jump">JUMP</button>
+      <div id="touch-hint" class="hidden">TILL THE IDOL</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
